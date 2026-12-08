@@ -33,9 +33,13 @@ function splitFront(src) {
 }
 
 // exclude test: an entry matches a path exactly, or (if it ends with "/") as a directory prefix.
+// Real Jekyll tests each exclude with File.fnmatch WITHOUT FNM_PATHNAME, so `*` and `?` also cross "/":
+// `journal/*/pile` drops journal/autumn-ryan/pile and everything under it. [classes] are not handled here.
+const fnmatch = (pattern) => new RegExp("^" + pattern.replace(/[.+^${}()|\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "(/|$)");
 function excluded(path, list) {
   for (const e of list || []) {
     if (e === path) return true;
+    if (/[*?]/.test(e) && fnmatch(e).test(path)) return true;
     if (e.endsWith("/") && path.startsWith(e)) return true;
     if (!e.endsWith("/") && path.startsWith(e + "/")) return true;   // "bin" also covers "bin/x"
   }
