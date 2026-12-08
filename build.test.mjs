@@ -291,5 +291,20 @@ const site = buildSite(tree);
   ok(/1/.test(s2["_site/podcasts/index.html"] || ""), "an output: false collection is still listed in site.<name>");
 }
 
+// exclude globs: real Jekyll fnmatches each pattern without FNM_PATHNAME, so * crosses "/"
+{
+  const s = buildSite({
+    "_config.yml": "exclude:\n  - journal/*/pile\n  - \"*.bak\"\n",
+    "journal/a/pile/inbox/x.enc": "sealed",
+    "journal/a/pile.yml": "kept",
+    "journal/a/Piece/index.md": "plain",
+    "notes.bak": "dropped",
+  });
+  ok(!Object.keys(s).some((k) => k.includes("/pile/")), "a * pattern drops a directory and everything under it");
+  ok(s["_site/journal/a/pile.yml"] === "kept", "a pattern matches whole segments: pile does not drop pile.yml");
+  ok(s["_site/journal/a/Piece/index.md"] === "plain", "a pattern leaves its neighbours alone");
+  ok(!("_site/notes.bak" in s), "a leading * matches like fnmatch");
+}
+
 if (fails) { console.error(`\n${fails} FAILED`); process.exit(1); }
 console.log("\nall jekyll-enough build tests passed");
